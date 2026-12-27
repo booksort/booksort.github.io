@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>BookSort</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f1ea;
+            margin: 0;
+            padding: 20px;
+            color: #263b32;
+        }
+
+        .container {
+            max-width: 450px;
+            margin: 30px auto;
+            background-color: white;
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 36px;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+
+        button {
+            width: 100%;
+            padding: 18px;
+            margin-bottom: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .primary {
+            background-color: #285c46;
+            color: white;
+        }
+
+        .secondary {
+            background-color: #e8eee9;
+            color: #285c46;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            font-size: 17px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        .divider {
+            text-align: center;
+            color: #777;
+            margin: 20px 0;
+        }
+
+        #result {
+    background-color: #edf4ef;
+    padding: 20px;
+    border-radius: 10px;
+    margin-top: 20px;
+    text-align: left;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+        }
+
+        .footer {
+            text-align: center;
+            color: #777;
+            font-size: 12px;
+            margin-top: 25px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="container">
+
+        <h1>📚 BookSort</h1>
+
+        <p class="subtitle">
+            The right book.<br>
+            The right shelf.
+        </p>
+
+        <button class="primary" onclick="scanBarcode()">
+            📷 Scan Book Barcode
+        </button>
+
+        <div class="divider">— OR —</div>
+
+        <label for="isbn">Enter ISBN manually</label>
+
+        <input
+            type="text"
+            id="isbn"
+            inputmode="numeric"
+            placeholder="Enter book ISBN">
+
+        <button class="primary" onclick="lookupBook()">
+            Find Book
+        </button>
+
+        <button class="secondary" onclick="searchBook()">
+            Search by Title or Author
+        </button>
+
+        <button class="secondary" onclick="showHelp()">
+            Help & Instructions
+        </button>
+
+        <div id="result" role="status" hidden></div>
+
+        <div class="footer">
+            BookSort • Version 0.1<br>
+            Bookstore Sorting Assistant
+        </div>
+
+    </main>
+
+    <script>
+
+        function showResult(message) {
+            const result = document.getElementById("result");
+            result.hidden = false;
+            result.textContent = message;
+        }
+
+        function scanBarcode() {
+            showResult(
+                "Barcode scanning will be available " +
+                "in a future development lesson."
+            );
+        }
+
+        async function lookupBook() {
+
+    const isbn = document.getElementById("isbn")
+        .value.trim()
+        .replace(/[\s-]/g, "")
+        .toUpperCase();
+
+    if (!/^(?:\d{13}|\d{9}[\dX])$/.test(isbn)) {
+        showResult(
+            "Please enter a valid 10- or 13-digit ISBN."
+        );
+        return;
+    }
+
+    showResult("Searching for book...");
+
+    try {
+
+        const url =
+            "https://openlibrary.org/api/books" +
+            "?bibkeys=ISBN:" + isbn +
+            "&format=json&jscmd=data";
+
+        const response = await fetch(url);
+
+        if (!response.ok) {
+            throw new Error("Database request failed");
+        }
+
+        const data = await response.json();
+
+        const book = data["ISBN:" + isbn];
+
+        if (!book) {
+            showResult(
+                "Book not found in Open Library. " +
+                "Please double-check the ISBN."
+            );
+            return;
+        }
+
+        const title = book.title || "Unknown title";
+
+        const authors = book.authors
+            ? book.authors.map(a => a.name).join(", ")
+            : "Unknown author";
+
+        const published = book.publish_date
+            || "Not available";
+
+        const subjects = book.subjects
+            ? book.subjects.map(s => s.name)
+                .slice(0, 12).join(", ")
+            : "Not available";
+
+        const result =
+            "BOOK IDENTIFIED\n\n" +
+            "Title: " + title + "\n\n" +
+            "Author: " + authors + "\n\n" +
+            "Published: " + published + "\n\n" +
+            "ISBN: " + isbn + "\n\n" +
+            "Subjects: " + subjects + "\n\n" +
+            "Source: Open Library";
+
+        showResult(result);
+
+    } catch (error) {
+
+        showResult(
+            "Unable to connect to the book database. " +
+            "Please check your internet connection " +
+            "and try again."
+        );
+
+        console.error(error);
+
+    }
+}
+
+        function searchBook() {
+            showResult(
+                "Title and author search coming soon!"
+            );
+        }
+
+        function showHelp() {
+            showResult(
+                "Scan a book's barcode or enter its ISBN " +
+                "to find the correct bookstore section. " +
+                "BookSort is currently under development."
+            );
+        }
+
+    </script>
+
+</body>
+</html>
