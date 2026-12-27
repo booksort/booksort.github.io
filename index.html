@@ -193,7 +193,7 @@
         <div id="result" role="status" hidden></div>
 
         <div class="footer">
-            BookSort • Version 0.2<br>
+            BookSort • Version 0.2.1<br>
             Bookstore Sorting Assistant
         </div>
 
@@ -311,18 +311,25 @@
 
                 await scanner.start(
 
-                    { facingMode: "environment" },
+    { facingMode: "environment" },
 
-                    {
-                        fps: 10,
+    {
+        fps: 15,
 
-                        qrbox: function(width, height) {
-                            return {
-                                width: Math.floor(width * 0.85),
-                                height: Math.floor(height * 0.45)
-                            };
-                        }
-                    },
+        videoConstraints: {
+            facingMode: "environment",
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+            focusMode: { ideal: "continuous" }
+        },
+
+        qrbox: function(width, height) {
+            return {
+                width: Math.floor(width * 0.90),
+                height: Math.floor(height * 0.30)
+            };
+        }
+    },
 
                     async function(decodedText) {
 
