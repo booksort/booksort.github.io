@@ -155,6 +155,7 @@
             </p>
 
             <div id="reader"></div>
+            <pre id="diagnostics" style="white-space:pre-wrap; overflow-wrap:anywhere; font-size:13px; background:#edf4ef; padding:12px; border-radius:8px;" role="status"></pre>
 
             <button
                 id="cancel-button"
@@ -193,7 +194,7 @@
         <div id="result" role="status" hidden></div>
 
         <div class="footer">
-            BookSort • Version 0.2.1<br>
+            BookSort • Version 0.2.2<br>
             Bookstore Sorting Assistant
         </div>
 
@@ -303,67 +304,59 @@
 
             try {
 
-                scanner = new Html5Qrcode("reader", {
-                    formatsToSupport: [
-                        Html5QrcodeSupportedFormats.EAN_13
-                    ]
-                });
-
+                const diagnostics = document.getElementById("diagnostics");
+                let attempts = 0;
+                let readings = 0;
+                let cameraInfo = "Waiting for camera settings...";
+                let lastReading = "None";
+                let lastError = "None";
+                let lastUpdate = 0;
+                function updateDiagnostics() {
+                    diagnostics.textContent = cameraInfo +
+                        "\nUnsuccessful decode callbacks: " + attempts +
+                        "\nDecoded readings: " + readings +
+                        "\nLast reading: " + lastReading +
+                        "\nLast decoder message: " + lastError;
+                }
+                updateDiagnostics();
+                scanner = new Html5Qrcode("reader", { verbose: false });
                 await scanner.start(
-
-    { facingMode: "environment" },
-
-    {
-        fps: 15,
-
-        videoConstraints: {
-            facingMode: "environment",
-            width: { ideal: 1920 },
-            height: { ideal: 1080 },
-            focusMode: { ideal: "continuous" }
-        },
-
-        qrbox: function(width, height) {
-            return {
-                width: Math.floor(width * 0.90),
-                height: Math.floor(height * 0.30)
-            };
-        }
-    },
-
-                    async function(decodedText) {
-
-                        if (!scanning ||
-                            scannerBusy ||
-                            scanAccepted) {
-                            return;
-                        }
-
-                        const isbn =
-                            normalizeISBN(decodedText);
-
-                        if (!isValidISBN(isbn) ||
-                            isbn.length !== 13) {
-                            return;
-                        }
-
+                    { facingMode: "environment" },
+                    { fps: 10 },
+                    async function(decodedText, decodedResult) {
+                        readings++;
+                        const isbn = normalizeISBN(decodedText);
+                        const valid = isbn.length === 13 && isValidISBN(isbn);
+                        const format = decodedResult?.result?.format?.formatName || "Unknown";
+                        lastReading = decodedText + " (" + format + ")\nISBN-13 validation: " + (valid ? "Passed" : "Rejected");
+                        updateDiagnostics();
+                        if (!scanning || scannerBusy || scanAccepted || !valid) return;
                         scanAccepted = true;
-
-                        document.getElementById("isbn")
-                            .value = isbn;
-
+                        document.getElementById("isbn").value = isbn;
                         const stopped = await stopScanner();
-
-                        if (stopped) {
-                            await lookupBook();
-                        }
+                        if (stopped) await lookupBook();
                     },
-
-                    function() {
-                        // Continue scanning until
-                        // a valid barcode is detected.
+                    function(errorMessage) {
+                        attempts++;
+                        lastError = String(errorMessage || "No barcode found").slice(0, 180);
+                        if (Date.now() - lastUpdate >= 500) {
+                            lastUpdate = Date.now();
+                            updateDiagnostics();
+                        }
                     }
                 );
+                try {
+                    const video = document.querySelector("#reader video");
+                    const track = video?.srcObject?.getVideoTracks()[0];
+                    const settings = track?.getSettings() || {};
+                    cameraInfo = "Camera: " + (track?.label || "Unknown") +
+                        "\nResolution: " + (settings.width || video?.videoWidth || "?") + " x " + (settings.height || video?.videoHeight || "?") +
+                        "\nFocus mode: " + (settings.focusMode || "Not reported") +
+                        "\nScan area: full image; formats: all";
+                } catch (diagnosticError) {
+                    cameraInfo = "Camera settings unavailable";
+                }
+                updateDiagnostics();
 
                 scanning = true;
                 cancelButton.disabled = false;
